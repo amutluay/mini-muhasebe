@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseMoney, formatMoney, formatMoneyEntry, createVatLine, formatVoucherOption, validateVoucher, ledger, formatAccountBalance, trialBalance, accountStatement, journalEntries, generalLedger, incomeStatement, balanceSheet, groupedBalanceSheet } from '../accounting.js';
+import { parseMoney, formatMoney, formatMoneyEntry, createVatLine, formatVoucherOption, validateVoucher, ledger, formatAccountBalance, trialBalance, accountStatement, journalEntries, generalLedger, incomeStatement, balanceSheet, groupedBalanceSheet, summarizedBalanceSheet, classAccountBalanceSheet } from '../accounting.js';
 import { parseAccountPlan, validateAccountReplacement } from '../csv.js';
 import { validateBackup, withoutVouchers, renumberVouchersByDate } from '../storage.js';
 
@@ -204,6 +204,37 @@ test('grouped balance sheet sums account groups, classes, and period result', ()
   assert.equal(grouped[3].groups.find(item => item.code === '59').total, 250000);
   assert.equal(grouped.slice(0, 1).reduce((sum, item) => sum + item.total, 0), report.assetTotal);
   assert.equal(grouped.slice(1).reduce((sum, item) => sum + item.total, 0), report.liabilityTotal);
+});
+
+test('summary balance sheet shows only five class totals including period result', () => {
+  const vouchers = [
+    voucher('opening', 1, [line('100', 1000000), line('500', 0, 1000000)]),
+    voucher('sale', 2, [line('120', 300000), line('600', 0, 300000)]),
+    voucher('expense', 3, [line('630', 50000), line('100', 0, 50000)]),
+  ];
+  const report = balanceSheet(accounts, vouchers);
+  const summary = summarizedBalanceSheet(report);
+  assert.deepEqual(summary.map(row => row.code), ['1', '2', '3', '4', '5']);
+  assert.deepEqual(summary.map(row => row.total), [1250000, 0, 0, 0, 1250000]);
+  assert.ok(summary.every(row => row.groups.length === 0));
+  assert.equal(summary[0].total + summary[1].total, report.assetTotal);
+  assert.equal(summary[2].total + summary[3].total + summary[4].total, report.liabilityTotal);
+});
+
+test('class and account balance sheet shows five classes with accounts directly beneath them', () => {
+  const vouchers = [
+    voucher('opening', 1, [line('100', 1000000), line('500', 0, 1000000)]),
+    voucher('sale', 2, [line('120', 300000), line('600', 0, 300000)]),
+    voucher('expense', 3, [line('630', 50000), line('100', 0, 50000)]),
+  ];
+  const report = balanceSheet(accounts, vouchers);
+  const classes = classAccountBalanceSheet(report);
+  assert.deepEqual(classes.map(item => item.code), ['1', '2', '3', '4', '5']);
+  assert.deepEqual(classes.map(item => item.rows.map(row => row.code)),
+    [['100', '120'], [], [], [], ['500', '59']]);
+  assert.deepEqual(classes.map(item => item.total), summarizedBalanceSheet(report).map(item => item.total));
+  assert.equal(classes[4].rows[1].value, report.periodResult);
+  assert.equal(classes[4].rows[1].synthetic, true);
 });
 
 test('trial balance identifies balances opposite to the account plan side', () => {

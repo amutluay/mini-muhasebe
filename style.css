@@ -1243,6 +1243,14 @@ input:focus,select:focus,button:focus-visible {
 .grouped-balance-grid {
   gap:12px
 }
+.summary-balance-column {
+  display:flex;
+  flex-direction:column
+}
+.summary-total-table {
+  width:100%;
+  margin-top:auto
+}
 .balance-group-table {
   table-layout:fixed;
   font-size:11px

@@ -21,7 +21,9 @@
 - Fiş girişinde kaydetme, dengeleme, alanlar arası geçiş ve hesap seçimi için klavye kısayolları
 - Mizan, 6xx hareketlerinden gelir tablosu ve otomatik dönem sonucu içeren bilanço
 - Çok sayfalı Mizan PDF çıktısında toplam satırı yalnızca mizanın son sayfasında gösterilir
-- Bilançoda isteğe bağlı hesap grupları görünümü; sınıf ve iki haneli grup toplamları seçildiğinde ekranda ve baskıda gösterilir
+- Bilançoda Hesap Sınıfları görünümü yalnızca 1–5 sınıf toplamlarını gösterir; aktif ve pasif toplamları aynı hizada yer alır
+- Sınıflar ve Hesaplar görünümü 1–5 sınıf başlıklarını ve bunların altındaki bakiyesi olan hesapları, iki haneli grup satırları olmadan gösterir
+- Sınıflar, Gruplar ve Hesaplar görünümü sınıf, iki haneli grup ve hesap satırlarını ekranda ve baskıda gösterir
 - Bilançoda net bakiyesi sıfır olan hesaplar gösterilmez
 - Tarih ve fiş numarasına göre sıralanan, fiş açıklamalarını gösteren yevmiye defteri; isteğe bağlı satır açıklamaları
 - Yevmiye Defteri'nde Yazdır1 ile A4 tek sütun baskısı ve her sayfa altında önceki sayfalardan devreden Borç/Alacak toplamları

@@ -308,6 +308,25 @@ function groupedBalanceSheet(report) {
   }).filter(group => group.groups.length);
 }
 
+function summarizedBalanceSheet(report) {
+  const totals = Object.fromEntries(Object.keys(BALANCE_CLASS_NAMES).map(code => [code, 0]));
+  for (const row of [...report.assets, ...report.liabilities]) totals[row.code[0]] += row.value;
+  totals[5] += report.periodResult;
+  return Object.entries(BALANCE_CLASS_NAMES).map(([code, name]) => ({
+    code, name, total: totals[code], groups: [],
+  }));
+}
+
+function classAccountBalanceSheet(report) {
+  const rows = [...report.assets, ...report.liabilities];
+  if (report.periodResult) rows.push({ code: '59', name: 'Hesaplanan dönem kârı / zararı',
+    value: report.periodResult, synthetic: true });
+  return summarizedBalanceSheet(report).map(main => ({
+    ...main,
+    rows: rows.filter(row => row.code.startsWith(main.code)),
+  }));
+}
+
 
 // csv.js
 function parseCsv(text) {
@@ -905,7 +924,7 @@ let applyingAllTemplates = false;
 let editingSaved = false;
 let settingsOpen = false;
 let showJournalLineDescriptions = false;
-let showBalanceGroups = false;
+let balanceView = 'default';
 let selectedStatementCode = '';
 let noticeTimer;
 let printingJournal = false;
@@ -1393,20 +1412,24 @@ function balanceRows(rows) {
   return rows.length ? rows.map(row => `<tr class="balance-account-row" data-statement-code="${esc(row.code)}" title="${esc(row.code)} hesabının ekstresini açmak için çift tıklayın"><td><span class="code">${esc(row.code)}</span> ${esc(row.name)}</td><td class="num">${formatSigned(row.value)}</td></tr>`).join('') : '<tr><td colspan="2" class="muted">Kayıt yok</td></tr>';
 }
 
-function groupedBalanceColumn(classes, total, totalLabel) {
-  const rows = classes.map(main => `<tr class="balance-main-group"><th>${esc(main.code)} ${esc(main.name)}</th><th class="num">${formatSigned(main.total)}</th></tr>${main.groups.map(group => `<tr class="balance-sub-group"><th>${esc(group.code)} ${esc(group.name)}</th><th class="num">${formatSigned(group.total)}</th></tr>${group.rows.map(row => row.synthetic
+function groupedBalanceColumn(classes, total, totalLabel, mode = 'groups') {
+  const accountRows = rows => rows.map(row => row.synthetic
     ? `<tr class="period-row"><td>${esc(row.name)}</td><td class="num">${formatSigned(row.value)}</td></tr>`
-    : `<tr class="balance-account-row" data-statement-code="${esc(row.code)}" title="${esc(row.code)} hesabının ekstresini açmak için çift tıklayın"><td><span class="balance-detail-code">${esc(row.code)}.</span> ${esc(row.name)}</td><td class="num">${formatSigned(row.value)}</td></tr>`).join('')}`).join('')}`).join('');
-  return `<div class="balance-column"><table class="report-table balance-group-table"><tbody>${rows}</tbody><tfoot><tr><th>${totalLabel}</th><th class="num">${formatSigned(total)}</th></tr></tfoot></table></div>`;
+    : `<tr class="balance-account-row" data-statement-code="${esc(row.code)}" title="${esc(row.code)} hesabının ekstresini açmak için çift tıklayın"><td><span class="balance-detail-code">${esc(row.code)}.</span> ${esc(row.name)}</td><td class="num">${formatSigned(row.value)}</td></tr>`).join('');
+  const rows = classes.map(main => `<tr class="balance-main-group"><th>${esc(main.code)} ${esc(main.name)}</th><th class="num">${formatSigned(main.total)}</th></tr>${mode === 'accounts' ? accountRows(main.rows) : mode === 'groups' ? main.groups.map(group => `<tr class="balance-sub-group"><th>${esc(group.code)} ${esc(group.name)}</th><th class="num">${formatSigned(group.total)}</th></tr>${accountRows(group.rows)}`).join('') : ''}`).join('');
+  const totalRow = `<tfoot><tr><th>${totalLabel}</th><th class="num">${formatSigned(total)}</th></tr></tfoot>`;
+  return mode !== 'groups'
+    ? `<div class="balance-column summary-balance-column"><table class="report-table balance-group-table"><tbody>${rows}</tbody></table><table class="report-table balance-group-table summary-total-table">${totalRow}</table></div>`
+    : `<div class="balance-column"><table class="report-table balance-group-table"><tbody>${rows}</tbody>${totalRow}</table></div>`;
 }
 
 function renderBalance() {
   const report = balanceSheet(state.accounts, state.vouchers);
   const hasEntries = state.vouchers.length > 0;
-  const heading = `<div class="section-heading report-heading"><div><span class="eyebrow">${YEAR} HESAP YILI</span><h1>Bilanço</h1><p>Varlıklar, kaynaklar ve otomatik hesaplanan dönem sonucu. Ekstre için hesap satırına çift tıklayın.</p></div><div class="balance-heading-actions"><label class="balance-group-toggle"><input id="balance-show-groups" type="checkbox" ${showBalanceGroups ? 'checked' : ''} />Hesap Gruplarını Göster</label><button class="button" data-action="print-report">Yazdır</button></div></div>`;
-  const groups = showBalanceGroups ? groupedBalanceSheet(report) : [];
-  const columns = showBalanceGroups
-    ? `<div class="balance-grid grouped-balance-grid">${groupedBalanceColumn(groups.filter(group => /^[12]$/.test(group.code)), report.assetTotal, 'AKTİF TOPLAMI')}${groupedBalanceColumn(groups.filter(group => /^[345]$/.test(group.code)), report.liabilityTotal, 'PASİF TOPLAMI')}</div>`
+  const heading = `<div class="section-heading report-heading"><div><span class="eyebrow">${YEAR} HESAP YILI</span><h1>Bilanço</h1><p>Varlıklar, kaynaklar ve otomatik hesaplanan dönem sonucu. Ekstre için hesap satırına çift tıklayın.</p></div><div class="balance-heading-actions"><label class="balance-group-toggle"><input id="balance-show-summary" type="checkbox" ${balanceView === 'summary' ? 'checked' : ''} />Hesap Sınıfları</label><label class="balance-group-toggle"><input id="balance-show-accounts" type="checkbox" ${balanceView === 'accounts' ? 'checked' : ''} />Sınıflar ve Hesaplar</label><label class="balance-group-toggle"><input id="balance-show-groups" type="checkbox" ${balanceView === 'groups' ? 'checked' : ''} />Sınıflar, Gruplar ve Hesaplar</label><button class="button" data-action="print-report">Yazdır</button></div></div>`;
+  const groups = balanceView === 'summary' ? summarizedBalanceSheet(report) : balanceView === 'accounts' ? classAccountBalanceSheet(report) : balanceView === 'groups' ? groupedBalanceSheet(report) : [];
+  const columns = balanceView !== 'default'
+    ? `<div class="balance-grid grouped-balance-grid ${balanceView !== 'groups' ? 'summary-balance-grid' : ''}">${groupedBalanceColumn(groups.filter(group => /^[12]$/.test(group.code)), report.assetTotal, 'AKTİF TOPLAMI', balanceView)}${groupedBalanceColumn(groups.filter(group => /^[345]$/.test(group.code)), report.liabilityTotal, 'PASİF TOPLAMI', balanceView)}</div>`
     : `<div class="balance-grid"><div class="balance-column"><h2>Aktif <span>Varlıklar</span></h2><table class="report-table"><thead><tr><th>Hesap</th><th class="num">Tutar</th></tr></thead><tbody>${balanceRows(report.assets)}</tbody><tfoot><tr><th>AKTİF TOPLAMI</th><th class="num">${formatSigned(report.assetTotal)}</th></tr></tfoot></table></div><div class="balance-column"><h2>Pasif <span>Kaynaklar</span></h2><table class="report-table"><thead><tr><th>Hesap</th><th class="num">Tutar</th></tr></thead><tbody>${balanceRows(report.liabilities)}${report.periodResult ? `<tr class="period-row"><td>Hesaplanan dönem kârı / zararı</td><td class="num">${formatSigned(report.periodResult)}</td></tr>` : ''}</tbody><tfoot><tr><th>PASİF TOPLAMI</th><th class="num">${formatSigned(report.liabilityTotal)}</th></tr></tfoot></table></div></div>`;
   return `<section class="panel report-panel">${heading}${hasEntries ? `${report.difference !== 0 ? `<div class="warning-box">Bilanço dengelenmiyor. 7xx veya 9xx hesaplarında aktarılmamış bakiye ve diğer kayıtları kontrol edin.</div>` : ''}${columns}<p class="report-note">6xx bakiyelerinden dönem sonucu hesaplanır. 7xx ve 9xx hesapları bilançoya otomatik aktarılmaz.</p>` : emptyReport()}</section>`;
 }
@@ -1782,8 +1805,8 @@ app.addEventListener('change', async event => {
   if (saving || applyingAllTemplates) return;
   const target = event.target;
   try {
-    if (target.id === 'balance-show-groups') {
-      showBalanceGroups = target.checked;
+    if (['balance-show-summary', 'balance-show-accounts', 'balance-show-groups'].includes(target.id)) {
+      balanceView = target.checked ? target.id.replace('balance-show-', '') : 'default';
       render();
     }
     else if (target.id === 'template-select-all') {

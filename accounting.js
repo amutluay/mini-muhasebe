@@ -303,3 +303,22 @@ export function groupedBalanceSheet(report) {
       total: groups.reduce((sum, group) => sum + group.total, 0) };
   }).filter(group => group.groups.length);
 }
+
+export function summarizedBalanceSheet(report) {
+  const totals = Object.fromEntries(Object.keys(BALANCE_CLASS_NAMES).map(code => [code, 0]));
+  for (const row of [...report.assets, ...report.liabilities]) totals[row.code[0]] += row.value;
+  totals[5] += report.periodResult;
+  return Object.entries(BALANCE_CLASS_NAMES).map(([code, name]) => ({
+    code, name, total: totals[code], groups: [],
+  }));
+}
+
+export function classAccountBalanceSheet(report) {
+  const rows = [...report.assets, ...report.liabilities];
+  if (report.periodResult) rows.push({ code: '59', name: 'Hesaplanan dönem kârı / zararı',
+    value: report.periodResult, synthetic: true });
+  return summarizedBalanceSheet(report).map(main => ({
+    ...main,
+    rows: rows.filter(row => row.code.startsWith(main.code)),
+  }));
+}
