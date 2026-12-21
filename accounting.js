@@ -29,6 +29,13 @@ export function parseQuantity(value) {
   return Number.isFinite(quantity) ? quantity : null;
 }
 
+function signedQuantity(line, naturalSide) {
+  const quantity = parseQuantity(line.quantity);
+  if (quantity === null || (!line.debit && !line.credit)) return null;
+  const entrySide = line.debit > 0 ? 'B' : 'A';
+  return entrySide === naturalSide ? quantity : -quantity;
+}
+
 export function formatQuantity(value) {
   return value.toLocaleString('tr-TR', { maximumFractionDigits: 6 });
 }
@@ -156,10 +163,11 @@ export function formatAccountBalance(account) {
 }
 
 export function trialBalance(accounts, vouchers) {
+  const naturalSides = new Map(accounts.map(account => [account.code, account.side]));
   const quantities = new Map();
   for (const voucher of vouchers) {
     for (const line of voucher.lines) {
-      const quantity = parseQuantity(line.quantity);
+      const quantity = signedQuantity(line, naturalSides.get(line.code));
       if (quantity === null) continue;
       quantities.set(line.code, (quantities.get(line.code) || 0) + quantity);
     }
@@ -178,7 +186,7 @@ export function trialBalance(accounts, vouchers) {
   return { rows, totals };
 }
 
-export function accountStatement(vouchers, code) {
+export function accountStatement(vouchers, code, naturalSide = 'B') {
   let balance = 0;
   let quantityBalance = 0;
   let hasQuantity = false;
@@ -189,7 +197,7 @@ export function accountStatement(vouchers, code) {
       balance += line.debit - line.credit;
       const quantity = parseQuantity(line.quantity);
       if (quantity !== null) {
-        quantityBalance += quantity;
+        quantityBalance += signedQuantity(line, naturalSide);
         hasQuantity = true;
       }
       entries.push({

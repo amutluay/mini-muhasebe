@@ -21,7 +21,7 @@
 - Fiş girişinde kaydetme, dengeleme, alanlar arası geçiş ve hesap seçimi için klavye kısayolları
 - Mizan, 6xx hareketlerinden gelir tablosu ve otomatik dönem sonucu içeren bilanço
 - Çok sayfalı Mizan PDF çıktısında toplam satırı yalnızca mizanın son sayfasında gösterilir
-- Mizandaki ön tanımlı olarak işaretli Miktar Göster seçeneği, fiş satırlarında girilen sayısal miktarların hesap bazındaki toplamını ayrı sütunda gösterir; farklı hesapların miktarları toplam satırında birleştirilmez
+- Mizandaki ön tanımlı olarak işaretli Miktar Göster seçeneği, fiş satırlarında girilen sayısal miktarları hesabın doğal tarafında ekleyip ters yönde çıkararak hesap bazındaki net miktarı gösterir; farklı hesapların miktarları toplam satırında birleştirilmez
 - Bilançoda Hesap Sınıfları görünümü yalnızca 1–5 sınıf toplamlarını gösterir; aktif ve pasif toplamları aynı hizada yer alır
 - Sınıflar ve Hesaplar görünümü 1–5 sınıf başlıklarını ve bunların altındaki bakiyesi olan hesapları, iki haneli grup satırları olmadan gösterir
 - Sınıflar, Gruplar ve Hesaplar görünümü sınıf, iki haneli grup ve hesap satırlarını ekranda ve baskıda gösterir
@@ -32,7 +32,7 @@
 - Toplu Yazdır sekmesinde Yevmiye Defteri, Büyük Defter, Mizan, Gelir Tablosu ve Bilançoyu seçerek tek A4 dikey baskı akışında alma; Gelir Tablosu ile Bilanço sığarsa aynı sayfada yer alır
 - Hareket görmüş hesapların fiş numaralı borç ve alacak hareketlerini, toplamlarını ve bakiyelerini gösteren Büyük Defter T hesapları
 - Mizandaki hesaplar arasından seçim yaparak tarih sıralı hareketleri ve işleyen bakiyeyi gösteren Hesap Ekstresi
-- Hesap Ekstresi'nde başlangıçta açık Miktar Göster seçeneği, fiş satırındaki miktarı ve aynı hesabın birikimli miktar toplamını en sağdaki iki sütunda gösterir
+- Hesap Ekstresi'nde başlangıçta açık Miktar Göster seçeneği, fiş satırındaki miktarı ve aynı hesabın doğal tarafına göre hesaplanan birikimli net miktarını en sağdaki iki sütunda gösterir
 - Mizan satırına çift tıklayarak ilgili hesabın ekstresine geçiş
 - Gelir tablosundaki hesap satırına çift tıklayarak ilgili hesabın ekstresine geçiş
 - Bilançodaki hesap satırına çift tıklayarak ilgili hesabın ekstresine geçiş

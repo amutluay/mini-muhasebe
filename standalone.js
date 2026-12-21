@@ -33,6 +33,13 @@ function parseQuantity(value) {
   return Number.isFinite(quantity) ? quantity : null;
 }
 
+function signedQuantity(line, naturalSide) {
+  const quantity = parseQuantity(line.quantity);
+  if (quantity === null || (!line.debit && !line.credit)) return null;
+  const entrySide = line.debit > 0 ? 'B' : 'A';
+  return entrySide === naturalSide ? quantity : -quantity;
+}
+
 function formatQuantity(value) {
   return value.toLocaleString('tr-TR', { maximumFractionDigits: 6 });
 }
@@ -160,10 +167,11 @@ function formatAccountBalance(account) {
 }
 
 function trialBalance(accounts, vouchers) {
+  const naturalSides = new Map(accounts.map(account => [account.code, account.side]));
   const quantities = new Map();
   for (const voucher of vouchers) {
     for (const line of voucher.lines) {
-      const quantity = parseQuantity(line.quantity);
+      const quantity = signedQuantity(line, naturalSides.get(line.code));
       if (quantity === null) continue;
       quantities.set(line.code, (quantities.get(line.code) || 0) + quantity);
     }
@@ -182,7 +190,7 @@ function trialBalance(accounts, vouchers) {
   return { rows, totals };
 }
 
-function accountStatement(vouchers, code) {
+function accountStatement(vouchers, code, naturalSide = 'B') {
   let balance = 0;
   let quantityBalance = 0;
   let hasQuantity = false;
@@ -193,7 +201,7 @@ function accountStatement(vouchers, code) {
       balance += line.debit - line.credit;
       const quantity = parseQuantity(line.quantity);
       if (quantity !== null) {
-        quantityBalance += quantity;
+        quantityBalance += signedQuantity(line, naturalSide);
         hasQuantity = true;
       }
       entries.push({
@@ -1434,7 +1442,7 @@ function renderStatement() {
   if (!usedAccounts.some(account => account.code === selectedStatementCode))
     selectedStatementCode = usedAccounts[0]?.code || '';
   const selected = usedAccounts.find(account => account.code === selectedStatementCode);
-  const entries = selected ? accountStatement(state.vouchers, selected.code) : [];
+  const entries = selected ? accountStatement(state.vouchers, selected.code, selected.side) : [];
   const heading = `<div class="section-heading report-heading"><div><span class="eyebrow">${YEAR} HESAP YILI</span><h1>Hesap Ekstresi</h1><p>Kayıtlarda kullanılan bir hesabın tarih sıralı hareketleri. Fişi açmak için satıra çift tıklayın.</p></div><div class="statement-heading-actions"><label class="statement-quantity-toggle"><input id="statement-show-quantity" type="checkbox" ${showStatementQuantity ? 'checked' : ''} />Miktar Göster</label><button class="button" data-action="print-report">Yazdır</button></div></div>`;
   return `<section class="panel report-panel statement-panel">${heading}${selected ? `
     <label class="field statement-selector"><span>Hesap seçin</span><select id="statement-account" aria-label="Ekstresi gösterilecek hesap">${usedAccounts.map(account => `<option value="${esc(account.code)}" ${account.code === selectedStatementCode ? 'selected' : ''}>${esc(account.code)} ${esc(account.name)}</option>`).join('')}</select></label>

@@ -490,7 +490,7 @@ function renderStatement() {
   if (!usedAccounts.some(account => account.code === selectedStatementCode))
     selectedStatementCode = usedAccounts[0]?.code || '';
   const selected = usedAccounts.find(account => account.code === selectedStatementCode);
-  const entries = selected ? accountStatement(state.vouchers, selected.code) : [];
+  const entries = selected ? accountStatement(state.vouchers, selected.code, selected.side) : [];
   const heading = `<div class="section-heading report-heading"><div><span class="eyebrow">${YEAR} HESAP YILI</span><h1>Hesap Ekstresi</h1><p>Kayıtlarda kullanılan bir hesabın tarih sıralı hareketleri. Fişi açmak için satıra çift tıklayın.</p></div><div class="statement-heading-actions"><label class="statement-quantity-toggle"><input id="statement-show-quantity" type="checkbox" ${showStatementQuantity ? 'checked' : ''} />Miktar Göster</label><button class="button" data-action="print-report">Yazdır</button></div></div>`;
   return `<section class="panel report-panel statement-panel">${heading}${selected ? `
     <label class="field statement-selector"><span>Hesap seçin</span><select id="statement-account" aria-label="Ekstresi gösterilecek hesap">${usedAccounts.map(account => `<option value="${esc(account.code)}" ${account.code === selectedStatementCode ? 'selected' : ''}>${esc(account.code)} ${esc(account.name)}</option>`).join('')}</select></label>
