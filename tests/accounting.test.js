@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { parseMoney, formatMoney, formatMoneyEntry, createVatLine, formatVoucherOption, validateVoucher, ledger, formatAccountBalance, trialBalance, accountStatement, journalEntries, generalLedger, incomeStatement, balanceSheet, groupedBalanceSheet, summarizedBalanceSheet, classAccountBalanceSheet } from '../accounting.js';
+import { parseMoney, formatMoney, formatMoneyEntry, parseQuantity, formatQuantity, formatJournalLineDetails, createVatLine, formatVoucherOption, validateVoucher, ledger, formatAccountBalance, trialBalance, accountStatement, journalEntries, generalLedger, incomeStatement, balanceSheet, groupedBalanceSheet, summarizedBalanceSheet, classAccountBalanceSheet } from '../accounting.js';
 import { parseAccountPlan, validateAccountReplacement } from '../csv.js';
 import { validateBackup, withoutVouchers, renumberVouchersByDate } from '../storage.js';
 
@@ -77,16 +77,18 @@ test('account statement lists used-account movements in date and voucher order w
   const saved = [
     { ...voucher('third', 3, [line('100', 0, 10000), line('500', 10000)]), date: '2026-01-03', description: 'Üçüncü fiş' },
     { ...voucher('first', 1, [
-      { ...line('100', 10000), description: 'İlk satır' }, line('500', 0, 10000),
+      { ...line('100', 10000), description: 'İlk satır', quantity: '12,5' }, line('500', 0, 10000),
     ]), date: '2026-01-02', description: 'İlk fiş' },
-    { ...voucher('second', 2, [line('100', 0, 5000), line('500', 5000)]), date: '2026-01-03', description: 'İkinci fiş' },
+    { ...voucher('second', 2, [{ ...line('100', 0, 5000), quantity: '2,25' }, line('500', 5000)]), date: '2026-01-03', description: 'İkinci fiş' },
   ];
   assert.deepEqual(trialBalance(accounts, saved).rows.map(row => row.code), ['100', '500']);
+  assert.equal(trialBalance(accounts, saved).rows.find(row => row.code === '100').quantity, 14.75);
   assert.deepEqual(accountStatement(saved, '100'), [
-    { id: 'first', date: '2026-01-02', number: 1, description: 'İlk satır', debit: 10000, credit: 0, balance: 10000, side: 'B' },
-    { id: 'second', date: '2026-01-03', number: 2, description: 'İkinci fiş', debit: 0, credit: 5000, balance: 5000, side: 'B' },
-    { id: 'third', date: '2026-01-03', number: 3, description: 'Üçüncü fiş', debit: 0, credit: 10000, balance: 5000, side: 'A' },
+    { id: 'first', date: '2026-01-02', number: 1, description: 'İlk satır', debit: 10000, credit: 0, balance: 10000, side: 'B', quantity: 12.5, quantityBalance: 12.5 },
+    { id: 'second', date: '2026-01-03', number: 2, description: 'İkinci fiş', debit: 0, credit: 5000, balance: 5000, side: 'B', quantity: 2.25, quantityBalance: 14.75 },
+    { id: 'third', date: '2026-01-03', number: 3, description: 'Üçüncü fiş', debit: 0, credit: 10000, balance: 5000, side: 'A', quantity: null, quantityBalance: 14.75 },
   ]);
+  assert.ok(accountStatement(saved, '500').every(entry => entry.quantityBalance === null));
   assert.deepEqual(accountStatement(saved, '120'), []);
 });
 
@@ -161,6 +163,30 @@ test('trial balance, income and balance sheet agree for normal entries', () => {
   assert.equal(balance.assetTotal, 1400000);
   assert.equal(balance.liabilityTotal, 1400000);
   assert.equal(balance.difference, 0);
+});
+
+test('trial balance sums entered quantities per account regardless of debit or credit side', () => {
+  const vouchers = [
+    voucher('first', 1, [
+      { ...line('100', 10000), quantity: '12,5' },
+      { ...line('500', 0, 10000), quantity: '12,5' },
+    ]),
+    voucher('second', 2, [
+      { ...line('500', 2250), quantity: '2,25' },
+      { ...line('100', 0, 2250), quantity: '2,25' },
+    ]),
+    voucher('third', 3, [line('120', 1000), line('500', 0, 1000)]),
+  ];
+  const trial = trialBalance(accounts, vouchers);
+  assert.equal(trial.rows.find(row => row.code === '100').quantity, 14.75);
+  assert.equal(trial.rows.find(row => row.code === '500').quantity, 14.75);
+  assert.equal(trial.rows.find(row => row.code === '120').quantity, undefined);
+  assert.equal(trial.totals.quantity, undefined);
+  assert.equal(parseQuantity('1.234,5'), 1234.5);
+  assert.equal(parseQuantity('1,25'), 1.25);
+  assert.equal(parseQuantity(''), null);
+  assert.equal(parseQuantity('iki adet'), null);
+  assert.equal(formatQuantity(1234.5), '1.234,5');
 });
 
 test('balance sheet omits accounts whose debit and credit movements net to zero', () => {
@@ -255,11 +281,16 @@ test('journal orders saved vouchers by date and number and uses voucher descript
   const second = { ...voucher('second', 2, [line('500', 0, 30000), line('100', 30000)]),
     date: '2026-01-02', description: 'Fiş açıklaması' };
   second.lines[0].description = 'Satır açıklaması';
+  second.lines[0].quantity = '1.234,5';
   const entries = journalEntries(accounts, [later, second, first]);
   assert.deepEqual(entries.map(entry => entry.number), [1, 2, 3]);
   assert.deepEqual(entries[1].lines.map(item => item.code), ['100', '500']);
   assert.equal(entries[1].lines[0].name, 'KASA');
   assert.equal(entries[1].lines[1].description, 'Satır açıklaması');
+  assert.equal(entries[1].lines[1].quantity, '1.234,5');
+  assert.equal(formatJournalLineDetails(entries[1].lines[1]), '(Satır açıklaması) - (1.234,5 birim)');
+  assert.equal(formatJournalLineDetails({ description: 'Satır açıklaması', quantity: '' }), '(Satır açıklaması)');
+  assert.equal(formatJournalLineDetails({ description: '', quantity: '2,5' }), '(2,5 birim)');
   assert.equal(entries[1].description, 'Fiş açıklaması');
   assert.equal(second.lines[0].code, '500');
 });

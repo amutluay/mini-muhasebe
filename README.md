@@ -21,16 +21,18 @@
 - Fiş girişinde kaydetme, dengeleme, alanlar arası geçiş ve hesap seçimi için klavye kısayolları
 - Mizan, 6xx hareketlerinden gelir tablosu ve otomatik dönem sonucu içeren bilanço
 - Çok sayfalı Mizan PDF çıktısında toplam satırı yalnızca mizanın son sayfasında gösterilir
+- Mizandaki ön tanımlı olarak işaretli Miktar Göster seçeneği, fiş satırlarında girilen sayısal miktarların hesap bazındaki toplamını ayrı sütunda gösterir; farklı hesapların miktarları toplam satırında birleştirilmez
 - Bilançoda Hesap Sınıfları görünümü yalnızca 1–5 sınıf toplamlarını gösterir; aktif ve pasif toplamları aynı hizada yer alır
 - Sınıflar ve Hesaplar görünümü 1–5 sınıf başlıklarını ve bunların altındaki bakiyesi olan hesapları, iki haneli grup satırları olmadan gösterir
 - Sınıflar, Gruplar ve Hesaplar görünümü sınıf, iki haneli grup ve hesap satırlarını ekranda ve baskıda gösterir
 - Bilançoda net bakiyesi sıfır olan hesaplar gösterilmez
-- Tarih ve fiş numarasına göre sıralanan, fiş açıklamalarını gösteren yevmiye defteri; isteğe bağlı satır açıklamaları
+- Tarih ve fiş numarasına göre sıralanan, fiş açıklamalarını gösteren yevmiye defteri; Satır Açıklaması Göster seçildiğinde satır açıklamasının ardından varsa fişte girilen miktar da “(X birim)” biçiminde gösterilir
 - Yevmiye Defteri'nde Yazdır1 ile A4 tek sütun baskısı ve her sayfa altında önceki sayfalardan devreden Borç/Alacak toplamları
 - Yevmiye Defteri'nde Yazdır2 ile A4 üzerinde sol sütundan sağ sütuna ilerleyen, fişleri bölmeden sayfalayan kompakt baskı ve her sayfa altında devreden Borç/Alacak toplamları; satır açıklamaları yalnızca "Satır Açıklaması Göster" seçiliyken yazdırılır
 - Toplu Yazdır sekmesinde Yevmiye Defteri, Büyük Defter, Mizan, Gelir Tablosu ve Bilançoyu seçerek tek A4 dikey baskı akışında alma; Gelir Tablosu ile Bilanço sığarsa aynı sayfada yer alır
 - Hareket görmüş hesapların fiş numaralı borç ve alacak hareketlerini, toplamlarını ve bakiyelerini gösteren Büyük Defter T hesapları
 - Mizandaki hesaplar arasından seçim yaparak tarih sıralı hareketleri ve işleyen bakiyeyi gösteren Hesap Ekstresi
+- Hesap Ekstresi'nde başlangıçta açık Miktar Göster seçeneği, fiş satırındaki miktarı ve aynı hesabın birikimli miktar toplamını en sağdaki iki sütunda gösterir
 - Mizan satırına çift tıklayarak ilgili hesabın ekstresine geçiş
 - Gelir tablosundaki hesap satırına çift tıklayarak ilgili hesabın ekstresine geçiş
 - Bilançodaki hesap satırına çift tıklayarak ilgili hesabın ekstresine geçiş
@@ -85,7 +87,7 @@ Başlıklar `Hesap Kodu,Hesap Adı,Taraf` olmalıdır. Hesap kodu benzersiz ve �
 
 - Gelir tablosu yalnızca hareket görmüş 6xx hesaplarını gösterir. Net satışlar, brüt satış, faaliyet, dönem ve dönem net kârı veya zararı ara toplamları hesapların net alacak eksi borç bakiyelerinden oluşur. 7xx ve 9xx hesapları otomatik aktarılmaz.
 - Bilanço 1xx–2xx hesaplarını aktif, 3xx–5xx hesaplarını pasif olarak gösterir; 6xx dönem sonucu pasife eklenir. Aktif ve pasif eşit değilse uyarı çıkar.
-- KDV satırları fiş girişindeki oran butonuyla isteğe bağlı eklenir; sürekli stok takibi ve dönem sonu aktarım fişleri otomatik oluşturulmaz. Satılan mal maliyeti fişi yalnızca ilgili şablon seçilince taslak olarak hazırlanır. Miktar alanı şimdilik bilgilendiricidir.
+- KDV satırları fiş girişindeki oran butonuyla isteğe bağlı eklenir; sürekli stok takibi ve dönem sonu aktarım fişleri otomatik oluşturulmaz. Satılan mal maliyeti fişi yalnızca ilgili şablon seçilince taslak olarak hazırlanır. Miktar alanı mizanda izlenebilir, ancak stok hareketleri otomatik oluşturulmaz.
 - **Kuruluş (102/500)** şablonu, 102 Bankalar hesabına borç ve 500 Sermaye hesabına alacak yazar. Fiş ve satır açıklamaları "Bankaya yatan para ile kuruluş" olur. Her seçimde 100.000–200.000 arasında, 1.000'in katı yeni bir tutar hazırlanır; fiş kullanıcı Kaydet'e basınca saklanır.
 - **Ticari Mal Alış Veresiye (153/320)** şablonu, 153 Ticari Mallar hesabına borç ve 320 Satıcılar hesabına alacak yazar. Fiş ve satır açıklamaları "Ticari Mal alışı veresiye" olur. Her seçimde 500.000–1.000.000 arasında, 1.000'in katı yeni bir tutar hazırlanır; fiş kullanıcı Kaydet'e basınca saklanır.
 - **Satış Veresiye (120/600)** şablonu, 120 Alıcılar hesabına borç ve 600 Yurt İçi Satışlar hesabına alacak yazar. Fiş ve satır açıklamaları "Satış Veresiye" olur. Tutar, kayıtlı fişlerden hesaplanan 153 Ticari Mallar hesabının borç bakiyesinin %70–%130 aralığında, 1.000'in katı seçilir. Bu aralıkta uygun tutar yoksa şablon uygulanmaz. Fiş kullanıcı Kaydet'e basınca saklanır.

@@ -19,6 +19,27 @@ export function formatMoney(cents = 0) {
   });
 }
 
+export function parseQuantity(value) {
+  const raw = String(value ?? '').trim().replace(/\s/g, '');
+  if (!raw) return null;
+  const normalized = raw.includes(',') ? raw.replace(/\./g, '').replace(',', '.')
+    : /^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, '') : raw;
+  if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
+  const quantity = Number(normalized);
+  return Number.isFinite(quantity) ? quantity : null;
+}
+
+export function formatQuantity(value) {
+  return value.toLocaleString('tr-TR', { maximumFractionDigits: 6 });
+}
+
+export function formatJournalLineDetails(line) {
+  const description = String(line.description || '').trim();
+  const quantity = parseQuantity(line.quantity);
+  return [description ? `(${description})` : '',
+    quantity === null ? '' : `(${formatQuantity(quantity)} birim)`].filter(Boolean).join(' - ');
+}
+
 export function createVatLine(source, rate) {
   if (![1, 10, 20].includes(rate)) throw new Error('Geçersiz KDV oranı.');
   const debit = parseMoney(source.debit);
@@ -135,9 +156,17 @@ export function formatAccountBalance(account) {
 }
 
 export function trialBalance(accounts, vouchers) {
+  const quantities = new Map();
+  for (const voucher of vouchers) {
+    for (const line of voucher.lines) {
+      const quantity = parseQuantity(line.quantity);
+      if (quantity === null) continue;
+      quantities.set(line.code, (quantities.get(line.code) || 0) + quantity);
+    }
+  }
   const rows = ledger(accounts, vouchers)
     .filter(row => row.debit || row.credit)
-    .map(row => ({ ...row, reverseBalance:
+    .map(row => ({ ...row, quantity: quantities.get(row.code), reverseBalance:
       (row.side === 'B' && row.creditBalance > 0) ||
       (row.side === 'A' && row.debitBalance > 0) }));
   const totals = rows.reduce((sum, row) => ({
@@ -151,11 +180,18 @@ export function trialBalance(accounts, vouchers) {
 
 export function accountStatement(vouchers, code) {
   let balance = 0;
+  let quantityBalance = 0;
+  let hasQuantity = false;
   const entries = [];
   for (const voucher of [...vouchers].sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number)) {
     for (const line of voucher.lines) {
       if (line.code !== code || (!line.debit && !line.credit)) continue;
       balance += line.debit - line.credit;
+      const quantity = parseQuantity(line.quantity);
+      if (quantity !== null) {
+        quantityBalance += quantity;
+        hasQuantity = true;
+      }
       entries.push({
         id: voucher.id,
         date: voucher.date,
@@ -165,6 +201,8 @@ export function accountStatement(vouchers, code) {
         credit: line.credit,
         balance: Math.abs(balance),
         side: balance > 0 ? 'B' : balance < 0 ? 'A' : '—',
+        quantity,
+        quantityBalance: hasQuantity ? quantityBalance : null,
       });
     }
   }

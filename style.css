@@ -601,6 +601,30 @@ input:focus,select:focus,button:focus-visible {
   flex-wrap:wrap;
   gap:6px 18px
 }
+.trial-heading-actions,.statement-heading-actions {
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+.trial-quantity-toggle,.statement-quantity-toggle {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:#385273;
+  font-size:11px;
+  font-weight:650;
+  white-space:nowrap;
+  cursor:pointer
+}
+.trial-quantity-toggle input,.statement-quantity-toggle input {
+  width:14px;
+  height:14px;
+  margin:0;
+  accent-color:#3573c0
+}
+.trial-with-quantity {
+  font-size:11px
+}
 .trial-balance-warning {
   color:#a0224b;
   font-size:12px;
@@ -640,6 +664,10 @@ input:focus,select:focus,button:focus-visible {
 .statement-table {
   min-width:850px
 }
+.statement-table-with-quantity {
+  min-width:1050px;
+  font-size:11px
+}
 .statement-table th,.statement-table td {
   border-right:1px solid #e3eaf3
 }
@@ -654,6 +682,9 @@ input:focus,select:focus,button:focus-visible {
 }
 .statement-table td:nth-child(3) {
   min-width:240px
+}
+.statement-table-with-quantity td:nth-child(3) {
+  min-width:190px
 }
 .journal-scroll {
   overflow-x:auto
@@ -849,7 +880,7 @@ input:focus,select:focus,button:focus-visible {
   border:0;
   box-shadow:none
 }
-.bulk-print-report .button,.bulk-print-report .journal-heading-actions,.bulk-print-report .balance-heading-actions {
+.bulk-print-report .button,.bulk-print-report .journal-heading-actions,.bulk-print-report .balance-heading-actions,.bulk-print-report .trial-heading-actions,.bulk-print-report .statement-heading-actions {
   display:none
 }
 .bulk-print-report .table-scroll {
@@ -1488,7 +1519,7 @@ input:focus,select:focus,button:focus-visible {
   .app-shell {
     padding:0
   }
-  .app-header,.tabs,.app-footer,.button,.mini-button,.voucher-bottom,.toolbar-actions,.journal-heading-actions,.balance-heading-actions,.local-pill,.info-box,.search-field,.statement-selector,.notice {
+  .app-header,.tabs,.app-footer,.button,.mini-button,.voucher-bottom,.toolbar-actions,.journal-heading-actions,.balance-heading-actions,.trial-heading-actions,.statement-heading-actions,.local-pill,.info-box,.search-field,.statement-selector,.notice {
     display:none!important
   }
   .panel {
@@ -1524,6 +1555,12 @@ input:focus,select:focus,button:focus-visible {
     width:30%
   }
   .report-table {
+    min-width:0
+  }
+  .statement-table-with-quantity {
+    font-size:9px
+  }
+  .statement-table-with-quantity td:nth-child(3) {
     min-width:0
   }
   .trial-panel .trial-total-row {

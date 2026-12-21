@@ -1,4 +1,4 @@
-import { YEAR, parseMoney, formatMoney, formatMoneyEntry, formatSigned, formatVoucherOption, createVatLine, validateVoucher,
+import { YEAR, parseMoney, formatMoney, formatMoneyEntry, formatQuantity, formatJournalLineDetails, formatSigned, formatVoucherOption, createVatLine, validateVoucher,
   trialBalance, ledger, formatAccountBalance, accountStatement, journalEntries, generalLedger, incomeStatement, balanceSheet,
   groupedBalanceSheet, summarizedBalanceSheet, classAccountBalanceSheet } from './accounting.js';
 import { parseAccountPlan, validateAccountReplacement } from './csv.js';
@@ -18,6 +18,8 @@ let applyingAllTemplates = false;
 let editingSaved = false;
 let settingsOpen = false;
 let showJournalLineDescriptions = false;
+let showTrialQuantity = true;
+let showStatementQuantity = true;
 let balanceView = 'default';
 let selectedStatementCode = '';
 let noticeTimer;
@@ -310,8 +312,15 @@ function journalDate(date) {
   return `${day}.${month}.${year}`;
 }
 
+function journalLineDetailsHtml(line, print = false) {
+  const details = formatJournalLineDetails(line);
+  if (!details || (print && !showJournalLineDescriptions)) return '';
+  return print ? `<span class="journal-print-line-description">${esc(details)}</span>`
+    : `<span class="journal-line-description" ${showJournalLineDescriptions ? '' : 'hidden'}> ${esc(details)}</span>`;
+}
+
 function journalCard(entry) {
-  return `<article class="journal-entry" data-voucher-id="${esc(entry.id)}" title="${entry.number} numaralı fişi açmak için çift tıklayın"><table class="journal-table"><thead><tr><th><div class="journal-meta"><span>Fiş No: ${String(entry.number).padStart(4, '0')}</span><span>Tarih: <time datetime="${esc(entry.date)}">${journalDate(entry.date)}</time></span></div></th><th>Borç</th><th>Alacak</th></tr></thead><tbody>${entry.lines.map(line => `<tr><td class="journal-account ${line.credit > 0 ? 'credit' : ''}"><span class="code">${esc(line.code)}</span> ${esc(line.name)}${line.description?.trim() ? `<span class="journal-line-description" ${showJournalLineDescriptions ? '' : 'hidden'}> (${esc(line.description.trim())})</span>` : ''}</td><td class="num">${line.debit ? formatMoney(line.debit) : ''}</td><td class="num">${line.credit ? formatMoney(line.credit) : ''}</td></tr>`).join('')}</tbody></table><div class="journal-description"><strong>Açıklama:</strong><span>${esc(entry.description || '—')}</span></div></article>`;
+  return `<article class="journal-entry" data-voucher-id="${esc(entry.id)}" title="${entry.number} numaralı fişi açmak için çift tıklayın"><table class="journal-table"><thead><tr><th><div class="journal-meta"><span>Fiş No: ${String(entry.number).padStart(4, '0')}</span><span>Tarih: <time datetime="${esc(entry.date)}">${journalDate(entry.date)}</time></span></div></th><th>Borç</th><th>Alacak</th></tr></thead><tbody>${entry.lines.map(line => `<tr><td class="journal-account ${line.credit > 0 ? 'credit' : ''}"><span class="code">${esc(line.code)}</span> ${esc(line.name)}${journalLineDetailsHtml(line)}</td><td class="num">${line.debit ? formatMoney(line.debit) : ''}</td><td class="num">${line.credit ? formatMoney(line.credit) : ''}</td></tr>`).join('')}</tbody></table><div class="journal-description"><strong>Açıklama:</strong><span>${esc(entry.description || '—')}</span></div></article>`;
 }
 
 function renderJournal() {
@@ -320,7 +329,7 @@ function renderJournal() {
 }
 
 function journalPrintCard(entry, fullWidth = false) {
-  return `<article class="journal-print-card ${fullWidth ? 'journal-print-one-card' : ''}"><div class="journal-print-meta"><span>Fiş No: ${String(entry.number).padStart(4, '0')}</span><span>Tarih: ${journalDate(entry.date)}</span></div><table class="journal-print-table"><thead><tr><th>Hesap</th><th>Borç</th><th>Alacak</th></tr></thead><tbody>${entry.lines.map(line => `<tr><td class="${line.credit > 0 ? 'journal-print-credit-account' : ''}"><strong>${esc(line.code)}</strong> ${esc(line.name)}${showJournalLineDescriptions && line.description?.trim() ? `<span class="journal-print-line-description">${esc(line.description.trim())}</span>` : ''}</td><td class="num">${line.debit ? formatMoney(line.debit) : ''}</td><td class="num">${line.credit ? formatMoney(line.credit) : ''}</td></tr>`).join('')}</tbody></table><div class="journal-print-description"><strong>Açıklama:</strong> ${esc(entry.description || '—')}</div></article>`;
+  return `<article class="journal-print-card ${fullWidth ? 'journal-print-one-card' : ''}"><div class="journal-print-meta"><span>Fiş No: ${String(entry.number).padStart(4, '0')}</span><span>Tarih: ${journalDate(entry.date)}</span></div><table class="journal-print-table"><thead><tr><th>Hesap</th><th>Borç</th><th>Alacak</th></tr></thead><tbody>${entry.lines.map(line => `<tr><td class="${line.credit > 0 ? 'journal-print-credit-account' : ''}"><strong>${esc(line.code)}</strong> ${esc(line.name)}${journalLineDetailsHtml(line, true)}</td><td class="num">${line.debit ? formatMoney(line.debit) : ''}</td><td class="num">${line.credit ? formatMoney(line.credit) : ''}</td></tr>`).join('')}</tbody></table><div class="journal-print-description"><strong>Açıklama:</strong> ${esc(entry.description || '—')}</div></article>`;
 }
 
 function journalTwoPagesHtml(pages) {
@@ -481,19 +490,20 @@ function renderStatement() {
     selectedStatementCode = usedAccounts[0]?.code || '';
   const selected = usedAccounts.find(account => account.code === selectedStatementCode);
   const entries = selected ? accountStatement(state.vouchers, selected.code) : [];
-  return `<section class="panel report-panel statement-panel">${reportHeading('Hesap Ekstresi', 'Kayıtlarda kullanılan bir hesabın tarih sıralı hareketleri. Fişi açmak için satıra çift tıklayın.')}${selected ? `
+  const heading = `<div class="section-heading report-heading"><div><span class="eyebrow">${YEAR} HESAP YILI</span><h1>Hesap Ekstresi</h1><p>Kayıtlarda kullanılan bir hesabın tarih sıralı hareketleri. Fişi açmak için satıra çift tıklayın.</p></div><div class="statement-heading-actions"><label class="statement-quantity-toggle"><input id="statement-show-quantity" type="checkbox" ${showStatementQuantity ? 'checked' : ''} />Miktar Göster</label><button class="button" data-action="print-report">Yazdır</button></div></div>`;
+  return `<section class="panel report-panel statement-panel">${heading}${selected ? `
     <label class="field statement-selector"><span>Hesap seçin</span><select id="statement-account" aria-label="Ekstresi gösterilecek hesap">${usedAccounts.map(account => `<option value="${esc(account.code)}" ${account.code === selectedStatementCode ? 'selected' : ''}>${esc(account.code)} ${esc(account.name)}</option>`).join('')}</select></label>
-    <div class="table-scroll"><table class="report-table statement-table"><thead><tr><th colspan="7" class="statement-account-title">Hesap: ${esc(selected.code)} ${esc(selected.name)}</th></tr><tr><th>Tarih</th><th>Fiş No</th><th>Açıklama</th><th class="num">Borç</th><th class="num">Alacak</th><th class="num">İşleyen Bakiye</th><th>Taraf</th></tr></thead><tbody>${entries.map(entry => `<tr class="statement-entry-row" data-voucher-id="${esc(entry.id)}" title="${entry.number} numaralı fişi açmak için çift tıklayın"><td><time datetime="${esc(entry.date)}">${journalDate(entry.date)}</time></td><td>${entry.number}</td><td>${esc(entry.description || '—')}</td><td class="num">${entry.debit ? formatMoney(entry.debit) : ''}</td><td class="num">${entry.credit ? formatMoney(entry.credit) : ''}</td><td class="num">${formatMoney(entry.balance)}</td><td>${entry.side}</td></tr>`).join('')}</tbody></table></div>` : emptyReport()}</section>`;
+    <div class="table-scroll"><table class="report-table statement-table ${showStatementQuantity ? 'statement-table-with-quantity' : ''}"><thead><tr><th colspan="${showStatementQuantity ? 9 : 7}" class="statement-account-title">Hesap: ${esc(selected.code)} ${esc(selected.name)}</th></tr><tr><th>Tarih</th><th>Fiş No</th><th>Açıklama</th><th class="num">Borç</th><th class="num">Alacak</th><th class="num">İşleyen Bakiye</th><th>Taraf</th>${showStatementQuantity ? '<th class="num">Miktar</th><th class="num">Miktar Bakiye</th>' : ''}</tr></thead><tbody>${entries.map(entry => `<tr class="statement-entry-row" data-voucher-id="${esc(entry.id)}" title="${entry.number} numaralı fişi açmak için çift tıklayın"><td><time datetime="${esc(entry.date)}">${journalDate(entry.date)}</time></td><td>${entry.number}</td><td>${esc(entry.description || '—')}</td><td class="num">${entry.debit ? formatMoney(entry.debit) : ''}</td><td class="num">${entry.credit ? formatMoney(entry.credit) : ''}</td><td class="num">${formatMoney(entry.balance)}</td><td>${entry.side}</td>${showStatementQuantity ? `<td class="num">${entry.quantity === null ? '' : formatQuantity(entry.quantity)}</td><td class="num">${entry.quantityBalance === null ? '' : formatQuantity(entry.quantityBalance)}</td>` : ''}</tr>`).join('')}</tbody></table></div>` : emptyReport()}</section>`;
 }
 
 function renderTrial() {
   const report = trialBalance(state.accounts, state.vouchers);
   const warning = report.rows.some(row => row.reverseBalance)
     ? '<span class="trial-balance-warning" role="alert">UYARI: Ters bakiye veren hesaplar var. Fişlerinizi kontrol ediniz</span>' : '';
-  const heading = `<div class="section-heading report-heading"><div><span class="eyebrow">${YEAR} HESAP YILI</span><div class="trial-heading-line"><h1>Mizan</h1>${warning}</div><p>Hesapların toplam hareketleri ve kalan bakiyeleri. Ekstre için hesap satırına çift tıklayın.</p></div><button class="button" data-action="print-report">Yazdır</button></div>`;
-  const rows = report.rows.map(row => `<tr class="trial-account-row ${row.reverseBalance ? 'trial-reverse-balance' : ''}" data-statement-code="${esc(row.code)}" title="${esc(row.code)} hesabının ekstresini açmak için çift tıklayın"><td class="code">${esc(row.code)}</td><td>${esc(row.name)}</td><td class="num">${formatMoney(row.debit)}</td><td class="num">${formatMoney(row.credit)}</td><td class="num">${formatMoney(row.debitBalance)}</td><td class="num">${formatMoney(row.creditBalance)}</td></tr>`).join('');
-  const totalRow = `<tr class="trial-total-row"><th colspan="2">TOPLAM</th><th class="num">${formatMoney(report.totals.debit)}</th><th class="num">${formatMoney(report.totals.credit)}</th><th class="num">${formatMoney(report.totals.debitBalance)}</th><th class="num">${formatMoney(report.totals.creditBalance)}</th></tr>`;
-  return `<section class="panel report-panel trial-panel">${heading}${report.rows.length ? `<div class="table-scroll"><table class="report-table"><thead><tr><th>Kod</th><th>Hesap Adı</th><th class="num">Borç Toplamı</th><th class="num">Alacak Toplamı</th><th class="num">Borç Bakiyesi</th><th class="num">Alacak Bakiyesi</th></tr></thead><tbody>${rows}${totalRow}</tbody></table></div>` : emptyReport()}</section>`;
+  const heading = `<div class="section-heading report-heading"><div><span class="eyebrow">${YEAR} HESAP YILI</span><div class="trial-heading-line"><h1>Mizan</h1>${warning}</div><p>Hesapların toplam hareketleri ve kalan bakiyeleri. Ekstre için hesap satırına çift tıklayın.</p></div><div class="trial-heading-actions"><label class="trial-quantity-toggle"><input id="trial-show-quantity" type="checkbox" ${showTrialQuantity ? 'checked' : ''} />Miktar Göster</label><button class="button" data-action="print-report">Yazdır</button></div></div>`;
+  const rows = report.rows.map(row => `<tr class="trial-account-row ${row.reverseBalance ? 'trial-reverse-balance' : ''}" data-statement-code="${esc(row.code)}" title="${esc(row.code)} hesabının ekstresini açmak için çift tıklayın"><td class="code">${esc(row.code)}</td><td>${esc(row.name)}</td>${showTrialQuantity ? `<td class="num">${row.quantity === undefined ? '' : formatQuantity(row.quantity)}</td>` : ''}<td class="num">${formatMoney(row.debit)}</td><td class="num">${formatMoney(row.credit)}</td><td class="num">${formatMoney(row.debitBalance)}</td><td class="num">${formatMoney(row.creditBalance)}</td></tr>`).join('');
+  const totalRow = `<tr class="trial-total-row"><th colspan="2">TOPLAM</th>${showTrialQuantity ? '<th></th>' : ''}<th class="num">${formatMoney(report.totals.debit)}</th><th class="num">${formatMoney(report.totals.credit)}</th><th class="num">${formatMoney(report.totals.debitBalance)}</th><th class="num">${formatMoney(report.totals.creditBalance)}</th></tr>`;
+  return `<section class="panel report-panel trial-panel">${heading}${report.rows.length ? `<div class="table-scroll"><table class="report-table ${showTrialQuantity ? 'trial-with-quantity' : ''}"><thead><tr><th>Kod</th><th>Hesap Adı</th>${showTrialQuantity ? '<th class="num">Miktar</th>' : ''}<th class="num">Borç Toplamı</th><th class="num">Alacak Toplamı</th><th class="num">Borç Bakiyesi</th><th class="num">Alacak Bakiyesi</th></tr></thead><tbody>${rows}${totalRow}</tbody></table></div>` : emptyReport()}</section>`;
 }
 
 function renderIncome() {
@@ -919,6 +929,8 @@ app.addEventListener('change', async event => {
       else bulkPrintSelections.delete(target.dataset.bulkPrint);
       app.querySelector('[data-action="print-selected-reports"]').disabled = bulkPrintSelections.size === 0;
     }
+    else if (target.id === 'trial-show-quantity') { showTrialQuantity = target.checked; render(); }
+    else if (target.id === 'statement-show-quantity') { showStatementQuantity = target.checked; render(); }
     else if (target.id === 'journal-line-descriptions') {
       showJournalLineDescriptions = target.checked;
       app.querySelectorAll('.journal-line-description').forEach(item => { item.hidden = !showJournalLineDescriptions; });
