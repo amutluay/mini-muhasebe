@@ -190,6 +190,27 @@ test('trial balance adds quantities on the natural side and subtracts reverse en
   assert.equal(formatQuantity(1234.5), '1.234,5');
 });
 
+test('153 stock quantity falls when a cost voucher credits the account', () => {
+  const plan = [
+    { code: '153', name: 'TİCARİ MALLAR', side: 'B' },
+    { code: '320', name: 'SATICILAR', side: 'A' },
+    { code: '621', name: 'SATILAN TİCARİ MALLAR MALİYETİ', side: 'B' },
+  ];
+  const purchases = [
+    [79300000, '120'], [62900000, '100'], [78000000, '150'],
+  ].map(([amount, quantity], index) => voucher(`purchase-${index}`, index + 1, [
+    { ...line('153', amount), quantity }, line('320', 0, amount),
+  ]));
+  const saleCost = voucher('cost', 6, [
+    line('621', 157700000), { ...line('153', 0, 157700000), quantity: '240' },
+  ]);
+  const vouchers = [...purchases, saleCost];
+  const entries = accountStatement(vouchers, '153', 'B');
+  assert.deepEqual(entries.map(entry => entry.quantity), [120, 100, 150, 240]);
+  assert.deepEqual(entries.map(entry => entry.quantityBalance), [120, 220, 370, 130]);
+  assert.equal(trialBalance(plan, vouchers).rows.find(row => row.code === '153').quantity, 130);
+});
+
 test('balance sheet omits accounts whose debit and credit movements net to zero', () => {
   const vouchers = [
     voucher('first', 1, [line('100', 10000), line('500', 0, 10000)]),
