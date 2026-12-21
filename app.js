@@ -97,11 +97,12 @@ function render() {
     <div class="app-shell" ${settingsOpen ? 'inert' : ''}>
       <header class="app-header">
         <div class="brand"><div class="brand-mark">M</div><div><strong>Mini Muhasebe</strong><span>${esc(displayBusinessTitle(state))} · ${YEAR}</span></div></div>
-        <div class="header-actions"><span class="local-pill"><span></span> Bu tarayıcıda saklanır</span><button class="icon-button" data-action="settings" aria-label="Ayarlar" title="Ayarlar">⚙</button></div>
+        <div class="header-actions"><span class="local-pill"><span></span> Bu tarayıcıda saklanır</span></div>
       </header>
       <nav class="tabs" aria-label="Ana menü">
         ${[['voucher', 'Fiş Girişi'], ['journal', 'Yevmiye Defteri'], ['ledger', 'Büyük Defter'], ['statement', 'Hesap Ekstresi'], ['trial', 'Mizan'], ['income', 'Gelir Tablosu'], ['balance', 'Bilanço'], ['accounts', 'Hesap Planı'], ['bulk-print', 'Toplu Yazdır'], ['template-apply', 'Şablon Uygula']].map(([id, title]) =>
           `<button class="tab ${activeTab === id ? 'active' : ''}" data-tab="${id}" ${activeTab === id ? 'aria-current="page"' : ''}>${title}</button>`).join('')}
+        <button class="tab" data-action="settings" aria-haspopup="dialog" aria-expanded="${settingsOpen}">Ayarlar</button>
       </nav>
       <main id="content">${renderContent()}</main>
       <footer class="app-footer"><span>2026 hesap yılı · Eğitim amaçlı</span><span>Veriler yalnızca bu tarayıcıda tutulur</span></footer>
@@ -180,7 +181,7 @@ function renderVoucher() {
   const locked = Boolean(draft.id && !editingSaved);
   const inputDisabled = locked ? 'disabled' : '';
   return `<section class="panel voucher-panel">
-    <div class="section-heading"><div><span class="eyebrow">YEVMİYE KAYDI</span><h1>Fiş Girişi</h1><p>Borç ve alacak satırlarını girip fişi kaydedin.</p></div><button class="button quiet" data-action="settings">Ayarlar</button></div>
+    <div class="section-heading"><div><span class="eyebrow">YEVMİYE KAYDI</span><h1>Fiş Girişi</h1><p>Borç ve alacak satırlarını girip fişi kaydedin.</p></div></div>
     <div class="voucher-meta">
       <label class="field"><span>Tarih</span><input id="voucher-date" type="date" min="${YEAR}-01-01" max="${YEAR}-12-31" value="${esc(draft.date)}" ${inputDisabled} /></label>
       <label class="field"><span>Fiş No</span><input id="voucher-number" type="text" value="${esc(draft.number)}" title="Fiş numarası sistem tarafından atanır" readonly aria-readonly="true" /></label>
